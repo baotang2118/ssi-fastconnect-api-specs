@@ -17,7 +17,10 @@ the trading and market data API provided by [SSI Securities Corporation](https:/
   trading WebSocket at `wss://api.ssi.com.vn/ws/v3/trading`).
 - [docs/](./docs) — supplementary reference guides.
 
-> **Why two spec formats?** `api.yaml` is the official **OpenAPI** spec for the REST endpoints.
+> **Note:** This repository is **unofficial and independently maintained** (not affiliated with SSI).
+> Always verify critical details against the official docs at <https://developers.ssi.com.vn/docs/api-reference>.
+>
+> **Why two spec formats?** `api.yaml` is written in **OpenAPI** for the REST endpoints.
 > Plain OpenAPI has no support for streaming/WebSocket APIs, so `asyncapi.yaml` is written in
 > **AsyncAPI** (modeled closely on the OpenAPI conventions used in `api.yaml`) to describe the
 > FastConnect WebSocket channels and message schemas instead.
@@ -49,8 +52,10 @@ AsyncAPI 3.0 definition, version `3.3.2`, covering:
 - **Trading WebSocket API** (`wss://api.ssi.com.vn/ws/v3/trading`) —
   request/response methods for `order.place` / `order.amend` / `order.cancel`,
   `order.batchNew` / `order.batchCancel`,
-  `fco.place` / `fco.cancel`, and unsigned query methods (`query.position`,
+  `fco.place` / `fco.cancel` / `fco.orderbook` / `fco.list` / `fco.statusHistory`,
+  and unsigned query methods (`query.position`,
   `query.maxBuySell`, `query.accountBalance`, `query.ppmmrAccount`, `query.orderBook`).
+  Requires dedicated `tradingws:*:*` scopes (separate from REST Trading API scopes).
 
 ### Reference docs (`docs/`)
 
