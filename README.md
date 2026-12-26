@@ -26,15 +26,15 @@ the trading and market data API provided by [SSI Securities Corporation](https:/
 
 ### REST API (`api.yaml`)
 
-OpenAPI 3.1 definition, version `3.2.0`, covering:
+OpenAPI 3.1 definition, version `3.3.2`, covering:
 
 | Area | Endpoints |
 |------|-----------|
 | Authentication | `auth/token`, `auth/requestOtp`, `auth/refresh` |
 | Account | `account/info` |
-| Trading | `trading/order`, `trading/position`, `trading/maxBuySell`, `trading/accountBalance`, `trading/ppmmrAccount`, `trading/orderBook` |
+| Trading | `trading/order`, `trading/order/batch`, `trading/position`, `trading/maxBuySell`, `trading/accountBalance`, `trading/ppmmrAccount`, `trading/orderBook` |
 | Conditional orders (FCO) | `trading/fco/order`, `trading/fco/list`, `trading/fco/orderbook`, `trading/fco/statusHistory` |
-| Market data | `data/securitiesByBoard`, `data/securitiesSummary`, `data/indexList`, `data/indexSummary`, `data/ohlc`, `data/masterdata` |
+| Market data | `data/securitiesByBoard`, `data/securitiesSummary`, `data/indexList`, `data/indexSummary`, `data/ohlc`, `data/masterdata`, `data/corporateActions` |
 
 Authentication uses a bearer JWT (`securitySchemes.bearerAuth`). Signed trading
 requests additionally require an `X-Signature` header.
