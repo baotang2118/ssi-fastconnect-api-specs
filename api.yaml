@@ -34,7 +34,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  description: "Mã OTP (SMS OTP hoặc SmartOTP) cần có khi cần quyền thực hiện giao dịch; không bắt buộc nếu chỉ truy vấn dữ liệu.\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+                  description: "Mã OTP (SMS OTP hoặc SmartOTP) cần có khi cần quyền thực hiện giao dịch; không bắt buộc nếu chỉ truy vấn dữ liệu.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 transactionId:
                   type:
                     - string
@@ -101,7 +101,7 @@ paths:
         - Authentication
       operationId: ""
       summary: "auth-requestOtp"
-      description: "Gửi yêu cầu OTP phục vụ xác thực giao dịch (SMS/Email hoặc SmartOTP qua iBoard).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      description: "Gửi yêu cầu OTP phục vụ xác thực giao dịch (SMS/Email hoặc SmartOTP qua iBoard).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       parameters: []
       requestBody:
         description: ""
@@ -250,7 +250,7 @@ paths:
         - Trading
       operationId: ""
       summary: "account-info"
-      description: "Lấy danh sách tài khoản giao dịch của khách hàng (CASH, MARGIN, DERIVATIVE).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      description: "Lấy danh sách tài khoản giao dịch của khách hàng (CASH, MARGIN, DERIVATIVE).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -321,10 +321,10 @@ paths:
                 properties:
                   code:
                     type: string
-                    description: "Mã lỗi do hệ thống định nghĩa.\n\n📄 Xem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
+                    description: "Mã lỗi do hệ thống định nghĩa.\n\nXem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
                   msg:
                     type: string
-                    description: "Thông điệp lỗi theo ngôn ngữ `Accept-Language` (mặc định tiếng Anh).\n\n📄 Xem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
+                    description: "Thông điệp lỗi theo ngôn ngữ `Accept-Language` (mặc định tiếng Anh).\n\nXem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
   /api/v3/trading/order:
     post:
       tags:
@@ -558,12 +558,12 @@ paths:
                   type:
                     - string
                     - "null"
-                  description: "Giá thay đổi của lệnh (tùy chọn theo loại lệnh và quy định sàn).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+                  description: "Giá thay đổi của lệnh (tùy chọn theo loại lệnh và quy định sàn).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 quantity:
                   type:
                     - number
                     - "null"
-                  description: "Khối lượng thay đổi của lệnh (tùy chọn theo quy định sàn).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+                  description: "Khối lượng thay đổi của lệnh (tùy chọn theo quy định sàn).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 deviceId:
                   type: string
                   description: "Định danh thiết bị thực hiện gửi yêu cầu sửa lệnh. Thông thường dùng MAC address hoặc IMEI của thiết bị."
@@ -773,7 +773,7 @@ paths:
         - Trading
       operationId: ""
       summary: "trade-order-batch-place"
-      description: "Đặt hàng loạt lệnh mới (tối đa 50 lệnh/request).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      description: "Đặt hàng loạt lệnh mới (tối đa 50 lệnh/request).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -974,7 +974,7 @@ paths:
         - Trading
       operationId: ""
       summary: "trade-order-batch-cancel"
-      description: "Hủy hàng loạt lệnh hiện có (tối đa 50 lệnh/request).\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      description: "Hủy hàng loạt lệnh hiện có (tối đa 50 lệnh/request).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -2299,7 +2299,7 @@ paths:
         - Lệnh điều kiện
       operationId: ""
       summary: "fco-order-place"
-      description: "Đặt lệnh điều kiện mới. Hỗ trợ các loại lệnh điều kiện bao gồm stop, stop_limit, gtd, bullbear, oco, trailing_stop, trailing_stop_limit.\n\n📄 Xem thêm: [Tham khảo đặt lệnh điều kiện](https://developers.ssi.com.vn/docs/api-reference/appendix/fco-reference)"
+      description: "Đặt lệnh điều kiện mới. Hỗ trợ các loại lệnh điều kiện bao gồm stop, stop_limit, gtd, bullbear, oco, trailing_stop, trailing_stop_limit.\n\nXem thêm: [Tham khảo đặt lệnh điều kiện](https://developers.ssi.com.vn/docs/api-reference/appendix/fco-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -4102,7 +4102,7 @@ paths:
         - Market Data
       operationId: ""
       summary: "data-corporateActions"
-      description: "Truy vấn thông tin sự kiện quyền của doanh nghiệp.\n\n📄 Xem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      description: "Truy vấn thông tin sự kiện quyền của doanh nghiệp.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       security:
         - bearerAuth: []
       parameters:

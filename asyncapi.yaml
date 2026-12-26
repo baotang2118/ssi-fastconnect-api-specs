@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: "FastConnect WebSocket"
-  version: "3.2.0"
+  version: "3.3.2"
   description: "AsyncAPI specification for SSI FastConnect WebSockets: market/trading streams at `wss://stream.ssi.com.vn` and the request/response trading API at `wss://api.ssi.com.vn/ws/v3/trading`. Covers authentication, subscriptions, heartbeat, market and trading events, signed order/FCO methods, unsigned query methods, ping/pong, and order/portfolio notifications."
 
 servers:
@@ -19,7 +19,7 @@ servers:
     security:
       - $ref: "#/components/securitySchemes/tradingApiTokenQuery"
       - $ref: "#/components/securitySchemes/tradingApiBearerToken"
-    description: "Kết nối `/ws/v3/trading` qua HTTP Upgrade (`101` khi thành công). Xác thực JWT qua query `?token=<jwt>` hoặc header `Authorization: Bearer <jwt>`. Tối đa 10 kết nối/API Key. Ngoài lỗi upgrade `400`, server gửi lỗi từ chối sau khi kết nối; client nên đọc message đầu tiên. API đang thử nghiệm nội bộ, chưa phát hành chính thức."
+    description: "Kết nối `/ws/v3/trading` qua HTTP Upgrade (`101` khi thành công). Xác thực JWT qua query `?token=<jwt>` hoặc header `Authorization: Bearer <jwt>`. Tối đa 10 kết nối/API Key. Yêu cầu scope riêng dạng `tradingws:*:*`. Ngoài lỗi upgrade `400`, server gửi lỗi từ chối sau khi kết nối; client nên đọc message đầu tiên. Chính thức phát hành từ phiên bản `3.3.2`."
 
 channels:
   marketStream:
@@ -69,7 +69,7 @@ channels:
     servers:
       - $ref: "#/servers/tradingApi"
     title: "WebSocket API channel"
-    description: "WebSocket API cho phép đặt/sửa/hủy lệnh thường, đặt/hủy lệnh điều kiện (FCO), và tra cứu vị thế/số dư/sổ lệnh — tất cả trên một kết nối WebSocket duy nhất, độ trễ thấp hơn nhiều so với gọi REST cho từng lệnh. Trên cùng kết nối, bạn cũng có thể đăng ký nhận thông báo ngay khi lệnh khớp hoặc tài khoản có thay đổi.\n\n## Envelope request\n\nMọi request nghiệp vụ (`order.*`, `fco.*`, `query.*`) dùng chung envelope:\n\n```json\n{\n  \"id\": \"req-0001\",\n  \"method\": \"order.place\",\n  \"params\": { },\n  \"signature\": \"base64(RSA-SHA256(...))\",\n  \"timestamp\": 1755000000000\n}\n```\n\n`id` do client tự sinh để đối chiếu response; response trả lại đúng `id` đó.\n\n## Envelope response\n\n```json\n{\n  \"id\": \"req-0001\",\n  \"method\": \"order.place\",\n  \"status\": 200,\n  \"result\": { },\n  \"rateLimit\": { \"limit\": 50, \"remaining\": 47, \"resetMs\": 900 }\n}\n```\n\n## Message không mang `id`\n\n`ping_pong` / `ping_only` và `SUBSCRIBE` / `UNSUBSCRIBE` không cần chữ ký và không mang `id`."
+    description: "WebSocket API cho phép đặt/sửa/hủy lệnh thường, đặt/hủy hàng loạt, lệnh điều kiện (FCO), và tra cứu tài khoản trên một kết nối duy nhất.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     messages:
       pingPongRequest:
         $ref: "#/components/messages/TradingApiPingPongRequest"
@@ -89,6 +89,14 @@ channels:
         $ref: "#/components/messages/OrderCancelRequest"
       orderCancelResponse:
         $ref: "#/components/messages/OrderCancelResponse"
+      orderBatchNewRequest:
+        $ref: "#/components/messages/OrderBatchNewRequest"
+      orderBatchNewResponse:
+        $ref: "#/components/messages/OrderBatchNewResponse"
+      orderBatchCancelRequest:
+        $ref: "#/components/messages/OrderBatchCancelRequest"
+      orderBatchCancelResponse:
+        $ref: "#/components/messages/OrderBatchCancelResponse"
       fcoPlaceRequest:
         $ref: "#/components/messages/FcoPlaceRequest"
       fcoPlaceResponse:
@@ -273,7 +281,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "order.amend"
-    description: "# order.amend\n\nSửa lệnh hiện có. Xác định lệnh cần sửa qua `orderId` HOẶC `clientRequestId` (bắt buộc truyền đúng một trong hai — truyền cả hai hoặc không truyền gì đều bị từ chối). Cùng luồng ack nhanh `PD` như `order.place`. Yêu cầu chữ ký `signature`.\n\nScope bắt buộc: `tradingws:order:put`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0002\",\n  \"method\": \"order.amend\",\n  \"params\": {\n    \"orderId\": \"ORD123456\",\n    \"accountNo\": \"0901351\",\n    \"price\": \"46.00\",\n    \"quantity\": 500,\n    \"deviceId\": \"MAC-AABBCCDDEEFF\"\n  },\n  \"signature\": \"base64(RSA-SHA256(...))\",\n  \"timestamp\": 1755000001000\n}'\n```"
+    description: "Sửa lệnh hiện có qua `orderId` hoặc `clientRequestId` (XOR). Ack nhanh `PD`; yêu cầu chữ ký `signature`. Scope: `tradingws:order:put`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -287,7 +295,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "order.cancel"
-    description: "# order.cancel\n\nHủy lệnh hiện có. Xác định lệnh cần hủy qua `orderId` HOẶC `clientRequestId` (bắt buộc truyền đúng một trong hai). Cùng luồng ack nhanh `PD` như `order.place`. Yêu cầu chữ ký `signature`.\n\nScope bắt buộc: `tradingws:order:delete`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0003\",\n  \"method\": \"order.cancel\",\n  \"params\": {\n    \"orderId\": \"ORD123456\",\n    \"accountNo\": \"0901351\",\n    \"deviceId\": \"MAC-AABBCCDDEEFF\"\n  },\n  \"signature\": \"base64(RSA-SHA256(...))\",\n  \"timestamp\": 1755000002000\n}'\n```"
+    description: "Hủy lệnh hiện có qua `orderId` hoặc `clientRequestId` (XOR). Ack nhanh `PD`; yêu cầu chữ ký `signature`. Scope: `tradingws:order:delete`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -296,12 +304,40 @@ operations:
     messages:
       - $ref: "#/channels/tradingApi/messages/orderCancelRequest"
 
+  tradingApiOrderBatchNew:
+    action: send
+    channel:
+      $ref: "#/channels/tradingApi"
+    title: "order.batchNew"
+    description: "Đặt hàng loạt lệnh mới (tối đa 50 lệnh). Ack `PD` không kèm `orderId`; kết quả thực tế đẩy qua `order.{accountNo}`. Scope: `tradingws:order:post`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+    reply:
+      channel:
+        $ref: "#/channels/tradingApi"
+      messages:
+        - $ref: "#/channels/tradingApi/messages/orderBatchNewResponse"
+    messages:
+      - $ref: "#/channels/tradingApi/messages/orderBatchNewRequest"
+
+  tradingApiOrderBatchCancel:
+    action: send
+    channel:
+      $ref: "#/channels/tradingApi"
+    title: "order.batchCancel"
+    description: "Hủy hàng loạt lệnh hiện có (tối đa 50 lệnh). Ack `PD`; kết quả thực tế đẩy qua `order.{accountNo}`. Scope: `tradingws:order:delete`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+    reply:
+      channel:
+        $ref: "#/channels/tradingApi"
+      messages:
+        - $ref: "#/channels/tradingApi/messages/orderBatchCancelResponse"
+    messages:
+      - $ref: "#/channels/tradingApi/messages/orderBatchCancelRequest"
+
   tradingApiFcoPlace:
     action: send
     channel:
       $ref: "#/channels/tradingApi"
     title: "fco.place"
-    description: "# fco.place\n\nĐặt lệnh điều kiện (Conditional Order) — response trả về ngay kết quả tạo lệnh, không theo luồng xác nhận nhanh như `order.*`. Nếu bị từ chối, response trả về lỗi kèm `error.code: \"FCO_ERROR\"`. Yêu cầu chữ ký `signature`. Tham khảo thêm [Tham khảo đặt lệnh điều kiện](https://developers.ssi.com.vn/docs/api-reference/appendix/fco-reference).\n\nScope bắt buộc: `tradingws:fco:post`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0004\",\n  \"method\": \"fco.place\",\n  \"params\": {\n    \"symbol\": \"SSI\",\n    \"side\": \"B\",\n    \"type\": \"TS\",\n    \"price\": \"45.00\",\n    \"quantity\": 4000,\n    \"accountNo\": \"1231496\",\n    \"deviceId\": \"MAC-AABBCCDDEEFF\"\n  },\n  \"signature\": \"base64(RSA-SHA256(...))\",\n  \"timestamp\": 1755000003000\n}'\n```"
+    description: "Đặt lệnh điều kiện mới (trả kết quả trực tiếp; lỗi `FCO_ERROR`). Yêu cầu chữ ký `signature`. Scope: `tradingws:fco:post`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -315,7 +351,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "fco.cancel"
-    description: "# fco.cancel\n\nHủy lệnh điều kiện theo `fcoId`. Nếu bị từ chối, response trả về `error.code: \"FCO_ERROR\"`. Yêu cầu chữ ký `signature`.\n\nScope bắt buộc: `tradingws:fco:delete`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0005\",\n  \"method\": \"fco.cancel\",\n  \"params\": {\n    \"fcoId\": \"7528ac20-a340-4233-8bb7-a2379fc3c638\"\n  },\n  \"signature\": \"base64(RSA-SHA256(...))\",\n  \"timestamp\": 1755000004000\n}'\n```"
+    description: "Hủy lệnh điều kiện theo `fcoId` (lỗi `FCO_ERROR`). Yêu cầu chữ ký `signature`. Scope: `tradingws:fco:delete`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -329,7 +365,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "fco.orderbook"
-    description: "# fco.orderbook\n\nLấy danh sách lệnh thường được sinh ra từ một lệnh điều kiện (`fcoId`), có phân trang. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:fco:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0006\",\n  \"method\": \"fco.orderbook\",\n  \"params\": {\n    \"fcoId\": \"7528ac20-a340-4233-8bb7-a2379fc3c638\",\n    \"pageIndex\": 1,\n    \"pageSize\": 10\n  },\n  \"timestamp\": 1755000005000\n}'\n```"
+    description: "Lấy danh sách lệnh thường sinh ra từ `fcoId`, có phân trang. Không yêu cầu chữ ký. Scope: `tradingws:fco:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -343,7 +379,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "fco.list"
-    description: "# fco.list\n\nLấy danh sách lệnh điều kiện theo tài khoản và bộ lọc, có phân trang. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:fco:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0007\",\n  \"method\": \"fco.list\",\n  \"params\": {\n    \"accountNo\": \"1231496\",\n    \"pageIndex\": 1,\n    \"pageSize\": 10\n  },\n  \"timestamp\": 1755000006000\n}'\n```"
+    description: "Lấy danh sách lệnh điều kiện theo tài khoản và bộ lọc, có phân trang. Không yêu cầu chữ ký. Scope: `tradingws:fco:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -357,7 +393,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "fco.statusHistory"
-    description: "# fco.statusHistory\n\nLấy lịch sử thay đổi trạng thái của một lệnh điều kiện (`fcoId`). Không yêu cầu chữ ký. Nếu bị lỗi HOẶC danh sách lịch sử rỗng, response trả về `error.code: \"FCO_ERROR\"` (khác với `fco.orderbook`/`fco.list`, vốn coi danh sách rỗng vẫn là thành công).\n\nScope bắt buộc: `tradingws:fco:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0008\",\n  \"method\": \"fco.statusHistory\",\n  \"params\": {\n    \"fcoId\": \"7528ac20-a340-4233-8bb7-a2379fc3c638\"\n  },\n  \"timestamp\": 1755000007000\n}'\n```"
+    description: "Lấy lịch sử trạng thái của lệnh điều kiện (`fcoId`). Không yêu cầu chữ ký. Scope: `tradingws:fco:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -371,7 +407,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "query.position"
-    description: "# query.position\n\nLấy thông tin vị thế cho tài khoản. Tài khoản cổ phiếu trả về `equity`, tài khoản phái sinh trả về `derivative`. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:position:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0009\",\n  \"method\": \"query.position\",\n  \"params\": {\n    \"accountNo\": \"0901351\",\n    \"querySummary\": true\n  },\n  \"timestamp\": 1755000008000\n}'\n```"
+    description: "Lấy thông tin vị thế tài khoản (cổ phiếu hoặc phái sinh). Không yêu cầu chữ ký. Scope: `tradingws:position:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -385,7 +421,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "query.maxBuySell"
-    description: "# query.maxBuySell\n\nLấy khối lượng mua/bán tối đa theo tài khoản, mã và giá. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:maxBuySell:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0010\",\n  \"method\": \"query.maxBuySell\",\n  \"params\": {\n    \"accountNo\": \"0901351\",\n    \"symbol\": \"SSI\",\n    \"price\": 45.5\n  },\n  \"timestamp\": 1755000009000\n}'\n```"
+    description: "Lấy khối lượng mua/bán tối đa theo tài khoản, mã và giá. Không yêu cầu chữ ký. Scope: `tradingws:maxBuySell:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -399,7 +435,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "query.accountBalance"
-    description: "# query.accountBalance\n\nLấy số dư tài khoản giao dịch. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:accountBalance:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0011\",\n  \"method\": \"query.accountBalance\",\n  \"params\": {\n    \"accountNo\": \"0901351\"\n  },\n  \"timestamp\": 1755000010000\n}'\n```"
+    description: "Lấy số dư tài khoản giao dịch. Không yêu cầu chữ ký. Scope: `tradingws:accountBalance:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -413,7 +449,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "query.ppmmrAccount"
-    description: "# query.ppmmrAccount\n\nLấy thông tin PP/MMR (Purchasing Power/Maintenance Margin Ratio) của tài khoản. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:ppmmrAccount:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0012\",\n  \"method\": \"query.ppmmrAccount\",\n  \"params\": {\n    \"accountNo\": \"0901351\"\n  },\n  \"timestamp\": 1755000011000\n}'\n```"
+    description: "Lấy thông tin PP/MMR của tài khoản. Không yêu cầu chữ ký. Scope: `tradingws:ppmmrAccount:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -427,7 +463,7 @@ operations:
     channel:
       $ref: "#/channels/tradingApi"
     title: "query.orderBook"
-    description: "# query.orderBook\n\nLấy lịch sử sổ lệnh theo tài khoản và bộ lọc, có phân trang. Không yêu cầu chữ ký.\n\nScope bắt buộc: `tradingws:orderBook:get`.\n\nSample Request\n\n```\nwscat -c wss://api.ssi.com.vn/ws/v3/trading -x '{\n  \"id\": \"req-0013\",\n  \"method\": \"query.orderBook\",\n  \"params\": {\n    \"accountNo\": \"0901351\",\n    \"from\": \"2026/09/01\",\n    \"to\": \"2026/09/10\",\n    \"pageIndex\": 1,\n    \"pageSize\": 10\n  },\n  \"timestamp\": 1755000012000\n}'\n```"
+    description: "Lấy lịch sử sổ lệnh theo tài khoản và bộ lọc, có phân trang. Không yêu cầu chữ ký. Scope: `tradingws:orderBook:get`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
     reply:
       channel:
         $ref: "#/channels/tradingApi"
@@ -696,6 +732,50 @@ components:
       description: "Sample Response\n\n```json\n{\n  \"id\": \"req-0003\",\n  \"method\": \"order.cancel\",\n  \"status\": 200,\n  \"result\": {\n    \"clientRequestId\": \"req-0001\",\n    \"orderId\": \"ORD123456\",\n    \"orderStatus\": \"PD\",\n    \"clientCancelId\": \"req-0003\"\n  },\n  \"rateLimit\": {\n    \"limit\": 50,\n    \"remaining\": 45,\n    \"resetMs\": 860\n  }\n}\n```"
       payload:
         $ref: "#/components/schemas/OrderCancelResponse"
+
+    OrderBatchNewRequest:
+      name: OrderBatchNewRequest
+      title: "order.batchNew request"
+      contentType: application/json
+      correlationId:
+        description: "`id` — Định danh do client tự sinh để đối chiếu response."
+        location: "$message.payload#/id"
+      description: "Đặt hàng loạt lệnh mới (tối đa 50 lệnh). Scope: `tradingws:order:post`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      payload:
+        $ref: "#/components/schemas/OrderBatchNewRequest"
+
+    OrderBatchNewResponse:
+      name: OrderBatchNewResponse
+      title: "order.batchNew response (200)"
+      contentType: application/json
+      correlationId:
+        description: "`id` — trả lại đúng `id` của request."
+        location: "$message.payload#/id"
+      description: "Phản hồi ACK nhanh ở trạng thái `PD` (không kèm `orderId`).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      payload:
+        $ref: "#/components/schemas/OrderBatchNewResponse"
+
+    OrderBatchCancelRequest:
+      name: OrderBatchCancelRequest
+      title: "order.batchCancel request"
+      contentType: application/json
+      correlationId:
+        description: "`id` — Định danh do client tự sinh để đối chiếu response."
+        location: "$message.payload#/id"
+      description: "Hủy hàng loạt lệnh hiện có (tối đa 50 lệnh). Scope: `tradingws:order:delete`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      payload:
+        $ref: "#/components/schemas/OrderBatchCancelRequest"
+
+    OrderBatchCancelResponse:
+      name: OrderBatchCancelResponse
+      title: "order.batchCancel response (200)"
+      contentType: application/json
+      correlationId:
+        description: "`id` — trả lại đúng `id` của request."
+        location: "$message.payload#/id"
+      description: "Phản hồi ACK nhanh ở trạng thái `PD`.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      payload:
+        $ref: "#/components/schemas/OrderBatchCancelResponse"
 
     FcoPlaceRequest:
       name: FcoPlaceRequest
@@ -1964,6 +2044,237 @@ components:
             clientCancelId:
               type: string
               description: ""
+        rateLimit:
+          $ref: "#/components/schemas/TradingApiRateLimit"
+
+    OrderBatchNewRequest:
+      type: object
+      required:
+        - id
+        - method
+        - params
+        - signature
+        - timestamp
+      properties:
+        id:
+          type: string
+          description: "Định danh do client tự sinh để đối chiếu response."
+        method:
+          type: string
+          enum:
+            - order.batchNew
+        params:
+          type: object
+          required:
+            - batchRequestId
+            - batchRequestTime
+            - orders
+          properties:
+            batchRequestId:
+              type: string
+              description: "Định danh duy nhất cho lô request trong ngày (idempotency)."
+            batchRequestTime:
+              type: integer
+              format: int64
+              description: "Epoch milliseconds (UTC); lệch tối đa 30 giây so với server."
+            orders:
+              type: array
+              minItems: 1
+              maxItems: 50
+              description: "Danh sách lệnh cần đặt (tối đa 50 lệnh)."
+              items:
+                type: object
+                required:
+                  - symbol
+                  - side
+                  - orderType
+                  - accountNo
+                  - quantity
+                  - deviceId
+                properties:
+                  symbol:
+                    type: string
+                    description: "Mã chứng khoán."
+                  side:
+                    type: string
+                    description: "Chiều mua/bán (`B` hoặc `S`)."
+                  orderType:
+                    type: string
+                    description: "Loại lệnh (`LO`, `ATO`, `ATC`, `MP`, `MAK`, `MOK`, `MTL`, `PLO`)."
+                  accountNo:
+                    type: string
+                    description: "Số tài khoản giao dịch."
+                  price:
+                    type:
+                      - string
+                      - "null"
+                    description: "Giá đặt lệnh (bắt buộc khi `orderType` là `LO`)."
+                  quantity:
+                    type: number
+                    description: "Khối lượng đặt lệnh."
+                  clientRequestId:
+                    type:
+                      - string
+                      - "null"
+                    description: "Định danh lệnh do client tự sinh."
+                  deviceId:
+                    type: string
+                    description: "Định danh thiết bị (MAC/IMEI)."
+                  userAgent:
+                    type:
+                      - string
+                      - "null"
+                    description: "Thông tin trình duyệt/ứng dụng."
+                  ipAddress:
+                    type:
+                      - string
+                      - "null"
+                    description: "Địa chỉ IP thiết bị."
+                  isReturnOrderId:
+                    type:
+                      - boolean
+                      - "null"
+                    description: "Tùy chọn yêu cầu trả `orderId` (nếu được hỗ trợ)."
+        signature:
+          type: string
+          description: "Chữ ký RSA+SHA256 (base64). Bắt buộc."
+        timestamp:
+          type: integer
+          format: int64
+          description: "Unix timestamp (mili-giây)."
+
+    OrderBatchNewResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+          enum:
+            - order.batchNew
+        status:
+          type: integer
+        result:
+          type: object
+          properties:
+            batchRequestId:
+              type: string
+            orders:
+              type: array
+              items:
+                type: object
+                properties:
+                  clientRequestId:
+                    type: string
+                  orderStatus:
+                    type: string
+                    description: "Trạng thái ACK nhanh (ví dụ `PD`, không kèm `orderId`)."
+        rateLimit:
+          $ref: "#/components/schemas/TradingApiRateLimit"
+
+    OrderBatchCancelRequest:
+      type: object
+      required:
+        - id
+        - method
+        - params
+        - signature
+        - timestamp
+      properties:
+        id:
+          type: string
+          description: "Định danh do client tự sinh để đối chiếu response."
+        method:
+          type: string
+          enum:
+            - order.batchCancel
+        params:
+          type: object
+          required:
+            - batchRequestId
+            - batchRequestTime
+            - orders
+          properties:
+            batchRequestId:
+              type: string
+              description: "Định danh duy nhất cho lô request trong ngày (idempotency)."
+            batchRequestTime:
+              type: integer
+              format: int64
+              description: "Epoch milliseconds (UTC); lệch tối đa 30 giây so với server."
+            orders:
+              type: array
+              minItems: 1
+              maxItems: 50
+              description: "Danh sách lệnh cần hủy (tối đa 50 lệnh)."
+              items:
+                type: object
+                required:
+                  - accountNo
+                  - deviceId
+                properties:
+                  accountNo:
+                    type: string
+                    description: "Số tài khoản giao dịch."
+                  orderId:
+                    type:
+                      - string
+                      - "null"
+                    description: "Định danh lệnh SSI (XOR với `clientRequestId`)."
+                  clientRequestId:
+                    type:
+                      - string
+                      - "null"
+                    description: "Định danh lệnh client (XOR với `orderId`)."
+                  clientCancelId:
+                    type:
+                      - string
+                      - "null"
+                    description: "Định danh yêu cầu hủy do client tự sinh."
+                  deviceId:
+                    type: string
+                    description: "Định danh thiết bị (MAC/IMEI)."
+                  userAgent:
+                    type:
+                      - string
+                      - "null"
+                    description: "Thông tin trình duyệt/ứng dụng."
+        signature:
+          type: string
+          description: "Chữ ký RSA+SHA256 (base64). Bắt buộc."
+        timestamp:
+          type: integer
+          format: int64
+          description: "Unix timestamp (mili-giây)."
+
+    OrderBatchCancelResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+          enum:
+            - order.batchCancel
+        status:
+          type: integer
+        result:
+          type: object
+          properties:
+            batchRequestId:
+              type: string
+            orders:
+              type: array
+              items:
+                type: object
+                properties:
+                  orderId:
+                    type: string
+                  clientRequestId:
+                    type: string
+                  orderStatus:
+                    type: string
+                    description: "Trạng thái ACK nhanh (ví dụ `PD`)."
         rateLimit:
           $ref: "#/components/schemas/TradingApiRateLimit"
 

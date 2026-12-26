@@ -41,13 +41,14 @@ requests additionally require an `X-Signature` header.
 
 ### WebSocket API (`asyncapi.yaml`)
 
-AsyncAPI 3.0 definition, version `3.2.0`, covering:
+AsyncAPI 3.0 definition, version `3.3.2`, covering:
 
 - **Market/trading stream** (`wss://stream.ssi.com.vn`) — subscribe/unsubscribe/list-subscription,
   ping/pong heartbeat, `TRADING` channel events (orders, FCO, portfolio) and `DATA` channel
   events (trade, quote, room, put, oddlot, market, market flag).
-- **Trading WebSocket API** (`wss://api.ssi.com.vn/ws/v3/trading`, experimental) —
+- **Trading WebSocket API** (`wss://api.ssi.com.vn/ws/v3/trading`) —
   request/response methods for `order.place` / `order.amend` / `order.cancel`,
+  `order.batchNew` / `order.batchCancel`,
   `fco.place` / `fco.cancel`, and unsigned query methods (`query.position`,
   `query.maxBuySell`, `query.accountBalance`, `query.ppmmrAccount`, `query.orderBook`).
 
