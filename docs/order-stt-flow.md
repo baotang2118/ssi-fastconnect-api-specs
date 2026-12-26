@@ -31,6 +31,8 @@ State diagram image: https://developers.ssi.com.vn/images/order-status-flow.png
 | 14 | `IAV` | PreSessionOrder | Pre-session (PS) order placed before trading hours, waiting for session open. |
 | 15 | `SOI` | PreSessionStopOrder | Stop order placed before trading hours. |
 | 16 | `PAS` | WaitingApprovalStopOrder | Stop order awaiting approval. |
+| 17 | `SOR` | Stop Order Ready | Stop/conditional order waiting for trigger. |
+| 18 | `SOS` | Stop Order Sent | Stop/conditional order triggered and sent. |
 
 ## Transition details
 
