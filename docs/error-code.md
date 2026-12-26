@@ -133,6 +133,25 @@ Request received and being processed asynchronously — not an error; the client
 | 400164 | FCO Activation Limit Reached | Activation count is full; no more activations allowed. |
 | 400165 | FCO Indicator Type Mismatch | Indicator values are not of the same data type. |
 
+### Market Data — Corporate Actions (`4002xx`)
+
+| Code | Name | Description |
+|------|------|-------------|
+| 400202 | From Greater Than To | `from` date cannot be greater than `to` date. |
+| 400213 | Invalid Date Format | `from` / `to` must use `YYYY/MM/DD` format. |
+
+### Batch Order validation (`order/batch`, `order.batchNew`, `order.batchCancel`)
+
+> Note: Some codes overlap numerically with single-order codes above when returned at batch-validation level; check the endpoint context.
+
+| Code | Name | Description |
+|------|------|-------------|
+| 400108 | Invalid Batch Size | `orders` is empty or exceeds the maximum of 50 orders per batch. |
+| 400109 | Missing Batch Metadata | Missing required `batchRequestId` or `batchRequestTime`. |
+| 400111 | Batch Timestamp Out of Window | `batchRequestTime` is more than 30 seconds off server time. |
+| 403101 | Unauthorized Account in Batch | At least one account in the batch is not authorized for the API key (entire batch rejected). |
+| 409 | Duplicate Batch Request | `batchRequestId` was already submitted earlier the same day. |
+
 ## HTTP 401 — Unauthorized
 
 ### Access token (401000 – 401016)
@@ -287,3 +306,5 @@ Request received and being processed asynchronously — not an error; the client
 | Code | Name | Description |
 |------|------|-------------|
 | 504000 | Gateway Timeout | General timeout calling upstream. |
+| 504210 | Missing Corporate Actions Date Range | Missing `from` or `to` parameter for `data/corporateActions`. |
+| 504211 | Corporate Actions Date Range Exceeded | `from` to `to` range exceeds the maximum of 5 days. |

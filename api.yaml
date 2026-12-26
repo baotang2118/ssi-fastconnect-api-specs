@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: "FastConnect API"
-  version: "3.2.0"
+  version: "3.3.2"
 servers:
   - url: "https://api.ssi.com.vn"
 paths:
@@ -34,7 +34,7 @@ paths:
                   type:
                     - string
                     - "null"
-                  description: "Mã OTP (SMS OTP hoặc SmartOTP) cần phải có nếu bạn muốn token cấp ra có quyền thực hiện giao dịch. Trường hợp chỉ sử dụng để truy vấn dữ liệu (data, query trading) thì không cần truyền OTP."
+                  description: "Mã OTP (SMS OTP hoặc SmartOTP) cần có khi cần quyền thực hiện giao dịch; không bắt buộc nếu chỉ truy vấn dữ liệu.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 transactionId:
                   type:
                     - string
@@ -101,7 +101,7 @@ paths:
         - Authentication
       operationId: ""
       summary: "auth-requestOtp"
-      description: "Gửi yêu cầu OTP phục vụ xác thực giao dịch. Với tài khoản 2FA loại SMS/Email, OTP sẽ được gửi về email/số điện thoại đã đăng ký. Với tài khoản 2FA loại SmartOTP, khách hàng nhận yêu cầu phê duyệt trên ứng dụng iBoard và có thể dùng `transactionId` trả về để gọi `auth/token`."
+      description: "Gửi yêu cầu OTP phục vụ xác thực giao dịch (SMS/Email hoặc SmartOTP qua iBoard).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       parameters: []
       requestBody:
         description: ""
@@ -250,7 +250,7 @@ paths:
         - Trading
       operationId: ""
       summary: "account-info"
-      description: "Lấy danh sách tài khoản giao dịch của khách hàng. Tài khoản có thể một trong ba loại CASH (thường); MARGIN (ký quỹ); DERIVATIVE (phái sinh). * DERIVATIVE (phái sinh)"
+      description: "Lấy danh sách tài khoản giao dịch của khách hàng (CASH, MARGIN, DERIVATIVE).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -321,10 +321,10 @@ paths:
                 properties:
                   code:
                     type: string
-                    description: "Mã lỗi do hệ thống định nghĩa, dùng để xác định và phân loại lỗi; tham khảo tài liệu phụ lục để biết các mã lỗi có thể xảy ra."
+                    description: "Mã lỗi do hệ thống định nghĩa.\n\nXem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
                   msg:
                     type: string
-                    description: "Thông điệp lỗi do hệ thống định nghĩa, giúp giải thích nguyên nhân và cách xử lý; nội dung tùy thuộc vào từng loại lỗi. Ngôn ngữ phản hồi phụ thuộc vào `Accept-Language` (en/vi); nếu thiếu hoặc không hợp lệ, hệ thống trả về tiếng Anh."
+                    description: "Thông điệp lỗi theo ngôn ngữ `Accept-Language` (mặc định tiếng Anh).\n\nXem thêm: [Phụ lục mã lỗi](https://developers.ssi.com.vn/docs/api-reference/appendix/error-codes)"
   /api/v3/trading/order:
     post:
       tags:
@@ -558,12 +558,12 @@ paths:
                   type:
                     - string
                     - "null"
-                  description: "Giá thay đổi của lệnh. Trường này có thể không bắt buộc tùy theo loại lệnh và quy định sửa lệnh của sàn giao dịch. Ví dụ, đối với lệnh MP (Market Price), giá có thể không cần cung cấp khi sửa lệnh."
+                  description: "Giá thay đổi của lệnh (tùy chọn theo loại lệnh và quy định sàn).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 quantity:
                   type:
                     - number
                     - "null"
-                  description: "Khối lượng thay đổi của lệnh. Trường này có thể không bắt buộc tùy theo quy định sửa lệnh của sàn giao dịch. Ví dụ, một số sàn có thể chỉ cho phép sửa giá mà không cho phép sửa khối lượng, hoặc ngược lại."
+                  description: "Khối lượng thay đổi của lệnh (tùy chọn theo quy định sàn).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
                 deviceId:
                   type: string
                   description: "Định danh thiết bị thực hiện gửi yêu cầu sửa lệnh. Thông thường dùng MAC address hoặc IMEI của thiết bị."
@@ -760,6 +760,402 @@ paths:
                     example: "string"
         "400":
           description: ""
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties: {}
+  /api/v3/trading/order/batch:
+    post:
+      tags:
+        - Trading
+      operationId: ""
+      summary: "trade-order-batch-place"
+      description: "Đặt hàng loạt lệnh mới (tối đa 50 lệnh/request).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Content-Type"
+          in: header
+          required: true
+          description: "Định dạng nội dung request body. Chủ yếu là application/json."
+          schema:
+            type: string
+          example: "application/json"
+        - name: "User-Agent"
+          in: header
+          required: false
+          description: "Thông tin client gửi request."
+          schema:
+            type: string
+          example: ""
+        - name: "Accept-Language"
+          in: header
+          required: false
+          description: "Ngôn ngữ phản hồi mong muốn. Nếu không có header này, hệ thống sẽ mặc định là en"
+          schema:
+            type: string
+          example: ""
+        - name: "X-Signature"
+          in: header
+          required: true
+          description: "Chữ ký RSA + SHA256 để xác thực tính toàn vẹn của request. Input bao gồm SecretKey + toàn bộ JSON body (gồm `batchRequestId`, `batchRequestTime` và `orders`)."
+          schema:
+            type: string
+          example: "sha256=abc123..."
+      requestBody:
+        description: ""
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - batchRequestId
+                - batchRequestTime
+                - orders
+              properties:
+                batchRequestId:
+                  type: string
+                  description: "Định danh duy nhất cho lô request do client tạo ra (chống trùng lặp/idempotency theo từng API Key và loại thao tác trong ngày)."
+                  example: "batch-place-0001"
+                batchRequestTime:
+                  type: integer
+                  format: int64
+                  description: "Thời điểm gửi request tính theo epoch milliseconds (UTC). Phải lệch không quá 30 giây so với thời gian máy chủ (chống replay attack)."
+                  example: 1755000000000
+                orders:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  description: "Danh sách các lệnh cần đặt trong lô (tối đa 50 lệnh). Các lệnh có thể thuộc các tài khoản khác nhau được cấp quyền cho API Key."
+                  items:
+                    type: object
+                    required:
+                      - accountNo
+                      - symbol
+                      - side
+                      - orderType
+                      - quantity
+                      - price
+                      - deviceId
+                    properties:
+                      clientRequestId:
+                        type:
+                          - string
+                          - "null"
+                        description: "Định danh lệnh do client tạo ra để đối chiếu phản hồi. Nếu có, nên đảm bảo tính duy nhất; nếu để trống, hệ thống tự sinh định danh và trả về trong response và streaming."
+                      accountNo:
+                        type: string
+                        description: "Số tài khoản giao dịch."
+                        example: "string"
+                      symbol:
+                        type: string
+                        description: "Mã chứng khoán."
+                        example: "string"
+                      side:
+                        type: string
+                        description: "Chiều mua hoặc bán của lệnh giao dịch. (B- Buy/Mua, S- Sell/Bán)"
+                        example: "B"
+                      orderType:
+                        type: string
+                        description: "Loại lệnh giao dịch. (LO - Limit Order/Lệnh giới hạn, ATO - At The Open/Lệnh mở cửa, ATC - At The Close/Lệnh đóng cửa, MP - Market Price/Giá thị trường)"
+                        example: "LO"
+                      quantity:
+                        type: number
+                        description: "Khối lượng đặt lệnh."
+                        example: 100
+                      price:
+                        type: string
+                        description: "Giá đặt lệnh. Bắt buộc khi orderType là LO (Lệnh giới hạn); không bắt buộc với các loại lệnh khác (ATO, ATC, MP)."
+                        example: "string"
+                      deviceId:
+                        type: string
+                        description: "Định danh thiết bị thực hiện gửi yêu cầu đặt lệnh. Thông thường dùng MAC address hoặc IMEI của thiết bị."
+                        example: "string"
+                      userAgent:
+                        type: string
+                        description: "Thông tin về trình duyệt hoặc ứng dụng gửi yêu cầu."
+                      ipAddress:
+                        type: string
+                        description: "Địa chỉ IP của thiết bị gửi yêu cầu."
+      responses:
+        "200":
+          description: "Success"
+          headers:
+            X-RATELIMIT-LIMIT:
+              description: "Giới hạn số request trong chu kỳ."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-REMAINING:
+              description: "Số request còn lại trong chu kỳ hiện tại."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-RESET:
+              description: "Thời điểm reset giới hạn request."
+              required: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties:
+                  batchRequestId:
+                    type: string
+                    description: "Mã định danh lô lệnh từ request tương ứng."
+                    example: "batch-place-0001"
+                  totalCount:
+                    type: integer
+                    description: "Tổng số lệnh được gửi trong batch."
+                    example: 2
+                  successCount:
+                    type: integer
+                    description: "Số lệnh xử lý thành công."
+                    example: 2
+                  failedCount:
+                    type: integer
+                    description: "Số lệnh bị từ chối ở bước xử lý độc lập."
+                    example: 0
+                  results:
+                    type: array
+                    description: "Danh sách kết quả xử lý chi tiết cho từng lệnh theo đúng thứ tự mảng `orders`."
+                    items:
+                      type: object
+                      required: []
+                      properties:
+                        index:
+                          type: integer
+                          description: "Chỉ mục của lệnh trong mảng `orders`."
+                          example: 0
+                        success:
+                          type: boolean
+                          description: "`true` nếu lệnh được hệ thống chấp nhận, `false` nếu bị từ chối."
+                          example: true
+                        clientRequestId:
+                          type: string
+                          description: "Định danh lệnh do client gán (hoặc hệ thống tự sinh)."
+                          example: "string"
+                        orderId:
+                          type: string
+                          description: "Mã lệnh giao dịch được cấp nếu thành công."
+                          example: "string"
+                        orderStatus:
+                          type: string
+                          description: "Trạng thái ban đầu của lệnh khi được tiếp nhận (ví dụ: `PD`)."
+                          example: "PD"
+                        errorCode:
+                          type:
+                            - string
+                            - integer
+                            - "null"
+                          description: "Mã lỗi chi tiết của riêng lệnh nếu `success = false`."
+                        errorMessage:
+                          type:
+                            - string
+                            - "null"
+                          description: "Mô tả chi tiết lý do lỗi nếu lệnh bị từ chối."
+        "400":
+          description: "Toàn bộ batch bị từ chối ở bước kiểm tra hợp lệ (all-or-nothing) và không có lệnh nào được thực thi."
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties: {}
+    delete:
+      tags:
+        - Trading
+      operationId: ""
+      summary: "trade-order-batch-cancel"
+      description: "Hủy hàng loạt lệnh hiện có (tối đa 50 lệnh/request).\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Content-Type"
+          in: header
+          required: true
+          description: "Định dạng nội dung request body. Chủ yếu là application/json."
+          schema:
+            type: string
+          example: "application/json"
+        - name: "User-Agent"
+          in: header
+          required: false
+          description: "Thông tin client gửi request."
+          schema:
+            type: string
+          example: ""
+        - name: "Accept-Language"
+          in: header
+          required: false
+          description: "Ngôn ngữ phản hồi mong muốn. Nếu không có header này, hệ thống sẽ mặc định là en"
+          schema:
+            type: string
+          example: ""
+        - name: "X-Signature"
+          in: header
+          required: true
+          description: "Chữ ký RSA + SHA256 để xác thực tính toàn vẹn của request. Input bao gồm SecretKey + toàn bộ JSON body (gồm `batchRequestId`, `batchRequestTime` và `orders`)."
+          schema:
+            type: string
+          example: "sha256=abc123..."
+      requestBody:
+        description: ""
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - batchRequestId
+                - batchRequestTime
+                - orders
+              properties:
+                batchRequestId:
+                  type: string
+                  description: "Định danh duy nhất cho lô request do client tạo ra (chống trùng lặp/idempotency theo từng API Key và loại thao tác trong ngày)."
+                  example: "batch-cancel-0001"
+                batchRequestTime:
+                  type: integer
+                  format: int64
+                  description: "Thời điểm gửi request tính theo epoch milliseconds (UTC). Phải lệch không quá 30 giây so với thời gian máy chủ (chống replay attack)."
+                  example: 1755000000000
+                orders:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  description: "Danh sách các lệnh cần hủy trong lô (tối đa 50 lệnh)."
+                  items:
+                    type: object
+                    required:
+                      - accountNo
+                      - deviceId
+                    properties:
+                      clientCancelId:
+                        type:
+                          - string
+                          - "null"
+                        description: "Định danh hủy lệnh do client tạo ra để đối chiếu phản hồi. Nếu để trống, hệ thống tự sinh định danh và trả về trong response và streaming."
+                      clientRequestId:
+                        type:
+                          - string
+                          - "null"
+                        description: "Định danh lệnh gốc do client tạo ra khi đặt lệnh. Bắt buộc truyền đúng một trong hai trường `orderId` hoặc `clientRequestId`."
+                      orderId:
+                        type:
+                          - string
+                          - "null"
+                        description: "Định danh lệnh gốc do hệ thống SSI tạo. Bắt buộc truyền đúng một trong hai trường `orderId` hoặc `clientRequestId`."
+                      accountNo:
+                        type: string
+                        description: "Số tài khoản giao dịch."
+                        example: "string"
+                      deviceId:
+                        type: string
+                        description: "Định danh thiết bị thực hiện gửi yêu cầu hủy lệnh. Thông thường dùng MAC address hoặc IMEI của thiết bị."
+                        example: "string"
+                      userAgent:
+                        type:
+                          - string
+                          - "null"
+                        description: "Thông tin về trình duyệt hoặc ứng dụng gửi yêu cầu hủy lệnh."
+                      ipAddress:
+                        type:
+                          - string
+                          - "null"
+                        description: "Địa chỉ IP của thiết bị gửi yêu cầu hủy lệnh."
+      responses:
+        "200":
+          description: "Success"
+          headers:
+            X-RATELIMIT-LIMIT:
+              description: "Giới hạn số request trong chu kỳ."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-REMAINING:
+              description: "Số request còn lại trong chu kỳ hiện tại."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-RESET:
+              description: "Thời điểm reset giới hạn request."
+              required: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties:
+                  batchRequestId:
+                    type: string
+                    description: "Mã định danh lô hủy lệnh từ request tương ứng."
+                    example: "batch-cancel-0001"
+                  totalCount:
+                    type: integer
+                    description: "Tổng số lệnh hủy được gửi trong batch."
+                    example: 2
+                  successCount:
+                    type: integer
+                    description: "Số yêu cầu hủy xử lý thành công."
+                    example: 2
+                  failedCount:
+                    type: integer
+                    description: "Số yêu cầu hủy bị từ chối ở bước xử lý độc lập."
+                    example: 0
+                  results:
+                    type: array
+                    description: "Danh sách kết quả xử lý chi tiết cho từng yêu cầu hủy theo đúng thứ tự mảng `orders`."
+                    items:
+                      type: object
+                      required: []
+                      properties:
+                        index:
+                          type: integer
+                          description: "Chỉ mục của lệnh trong mảng `orders`."
+                          example: 0
+                        success:
+                          type: boolean
+                          description: "`true` nếu yêu cầu hủy được hệ thống chấp nhận, `false` nếu bị từ chối."
+                          example: true
+                        clientRequestId:
+                          type: string
+                          description: "Định danh lệnh gốc của client (để đối chiếu)."
+                          example: "string"
+                        clientCancelId:
+                          type: string
+                          description: "Định danh yêu cầu hủy lệnh."
+                          example: "string"
+                        orderId:
+                          type: string
+                          description: "Mã định danh lệnh tại hệ thống SSI (nếu thành công)."
+                          example: "string"
+                        orderStatus:
+                          type: string
+                          description: "Trạng thái ghi nhận ban đầu của lệnh (ví dụ: `PD` hoặc `WC`)."
+                          example: "WC"
+                        errorCode:
+                          type:
+                            - string
+                            - integer
+                            - "null"
+                          description: "Mã lỗi trả về nếu lệnh cụ thể đó bị từ chối."
+                        errorMessage:
+                          type:
+                            - string
+                            - "null"
+                          description: "Mô tả chi tiết lý do lỗi của lệnh đó."
+        "400":
+          description: "Toàn bộ batch bị từ chối ở bước kiểm tra hợp lệ (all-or-nothing) và không có lệnh nào được thực thi."
           headers: {}
           content:
             application/json:
@@ -1903,7 +2299,7 @@ paths:
         - Lệnh điều kiện
       operationId: ""
       summary: "fco-order-place"
-      description: "Đặt lệnh điều kiện mới. Hỗ trợ các loại lệnh điều kiện bao gồm stop, stop_limit, gtd, bullbear, oco, trailing_stop, trailing_stop_limit.\n\n📄 Xem thêm: [Tham khảo đặt lệnh điều kiện](https://developers.ssi.com.vn/docs/api-reference/appendix/fco-reference)"
+      description: "Đặt lệnh điều kiện mới. Hỗ trợ các loại lệnh điều kiện bao gồm stop, stop_limit, gtd, bullbear, oco, trailing_stop, trailing_stop_limit.\n\nXem thêm: [Tham khảo đặt lệnh điều kiện](https://developers.ssi.com.vn/docs/api-reference/appendix/fco-reference)"
       security:
         - bearerAuth: []
       parameters:
@@ -3693,6 +4089,161 @@ paths:
                           example: "string"
         "400":
           description: ""
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties: {}
+  /api/v3/data/corporateActions:
+    get:
+      tags:
+        - Market Data
+      operationId: ""
+      summary: "data-corporateActions"
+      description: "Truy vấn thông tin sự kiện quyền của doanh nghiệp.\n\nXem thêm: [Tài liệu SSI Developer Portal](https://developers.ssi.com.vn/docs/api-reference)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Content-Type"
+          in: header
+          required: true
+          description: "Định dạng nội dung request body, sử dụng \"application/json\"."
+          schema:
+            type: string
+          example: "application/json"
+        - name: "User-Agent"
+          in: header
+          required: false
+          description: "Thông tin client gửi request."
+          schema:
+            type: string
+          example: ""
+        - name: "Accept-Language"
+          in: header
+          required: false
+          description: "Ngôn ngữ phản hồi mong muốn. Nếu không có header này, hệ thống sẽ mặc định là en"
+          schema:
+            type: string
+          example: ""
+        - name: "symbol"
+          in: query
+          required: false
+          description: "Mã chứng khoán cần truy vấn (tối đa 20 ký tự). Bỏ trống để lấy tất cả các mã."
+          schema:
+            type: string
+          example: "SSI"
+        - name: "language"
+          in: query
+          required: false
+          description: "Ngôn ngữ trả về nội dung mô tả sự kiện (`vn` hoặc `en`, mặc định `vn`)."
+          schema:
+            type: string
+          example: "vn"
+        - name: "from"
+          in: query
+          required: false
+          description: "Ngày bắt đầu lọc sự kiện lịch sử theo định dạng `YYYY/MM/DD`. Khoảng cách với `to` tối đa 5 ngày."
+          schema:
+            type: string
+          example: "2026/03/01"
+        - name: "to"
+          in: query
+          required: false
+          description: "Ngày kết thúc lọc sự kiện lịch sử theo định dạng `YYYY/MM/DD`. Khoảng cách với `from` tối đa 5 ngày."
+          schema:
+            type: string
+          example: "2026/03/05"
+        - name: "pageIndex"
+          in: query
+          required: false
+          description: "Chỉ số trang khi phân trang kết quả, bắt đầu từ 1."
+          schema:
+            type: integer
+          example: 1
+        - name: "pageSize"
+          in: query
+          required: false
+          description: "Số lượng bản ghi trên mỗi trang (thường nhận 10, 20, 50 hoặc 100)."
+          schema:
+            type: integer
+          example: 10
+      responses:
+        "200":
+          description: "Success"
+          headers:
+            X-RATELIMIT-LIMIT:
+              description: "Giới hạn số request trong chu kỳ."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-REMAINING:
+              description: "Số request còn lại trong chu kỳ hiện tại."
+              required: false
+              schema:
+                type: string
+            X-RATELIMIT-RESET:
+              description: "Thời điểm reset giới hạn request."
+              required: false
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: []
+                properties:
+                  pageSize:
+                    type: integer
+                    description: ""
+                    example: 10
+                  pageIndex:
+                    type: integer
+                    description: ""
+                    example: 1
+                  pagesCount:
+                    type: integer
+                    description: ""
+                    example: 1
+                  itemsCount:
+                    type: integer
+                    description: ""
+                    example: 0
+                  data:
+                    type: array
+                    description: "Danh sách sự kiện quyền của doanh nghiệp."
+                    items:
+                      type: object
+                      required: []
+                      additionalProperties: true
+                      properties:
+                        symbol:
+                          type: string
+                          description: "Mã chứng khoán diễn ra sự kiện quyền."
+                          example: "SSI"
+                        eventType:
+                          type: string
+                          description: "Loại sự kiện quyền."
+                        eventName:
+                          type: string
+                          description: "Tên sự kiện quyền."
+                        exDate:
+                          type: string
+                          description: "Ngày giao dịch không hưởng quyền."
+                        recordDate:
+                          type: string
+                          description: "Ngày đăng ký cuối cùng."
+                        effectDate:
+                          type: string
+                          description: "Ngày thực hiện / ngày hiệu lực."
+                        description:
+                          type: string
+                          description: "Mô tả chi tiết sự kiện quyền."
+        "204":
+          description: "Không có dữ liệu sự kiện quyền trong khoảng thời gian truy vấn."
+        "400":
+          description: "Request không hợp lệ. Xem mã lỗi chi tiết trong tài liệu SSI Developer Portal (`504210`, `400213`, `400202`, `504211`)."
           headers: {}
           content:
             application/json:

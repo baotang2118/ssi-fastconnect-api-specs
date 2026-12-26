@@ -17,7 +17,10 @@ the trading and market data API provided by [SSI Securities Corporation](https:/
   trading WebSocket at `wss://api.ssi.com.vn/ws/v3/trading`).
 - [docs/](./docs) — supplementary reference guides.
 
-> **Why two spec formats?** `api.yaml` is the official **OpenAPI** spec for the REST endpoints.
+> **Note:** This repository is **unofficial and independently maintained** (not affiliated with SSI).
+> Always verify critical details against the official docs at <https://developers.ssi.com.vn/docs/api-reference>.
+>
+> **Why two spec formats?** `api.yaml` is written in **OpenAPI** for the REST endpoints.
 > Plain OpenAPI has no support for streaming/WebSocket APIs, so `asyncapi.yaml` is written in
 > **AsyncAPI** (modeled closely on the OpenAPI conventions used in `api.yaml`) to describe the
 > FastConnect WebSocket channels and message schemas instead.
@@ -26,30 +29,33 @@ the trading and market data API provided by [SSI Securities Corporation](https:/
 
 ### REST API (`api.yaml`)
 
-OpenAPI 3.1 definition, version `3.2.0`, covering:
+OpenAPI 3.1 definition, version `3.3.2`, covering:
 
 | Area | Endpoints |
 |------|-----------|
 | Authentication | `auth/token`, `auth/requestOtp`, `auth/refresh` |
 | Account | `account/info` |
-| Trading | `trading/order`, `trading/position`, `trading/maxBuySell`, `trading/accountBalance`, `trading/ppmmrAccount`, `trading/orderBook` |
+| Trading | `trading/order`, `trading/order/batch`, `trading/position`, `trading/maxBuySell`, `trading/accountBalance`, `trading/ppmmrAccount`, `trading/orderBook` |
 | Conditional orders (FCO) | `trading/fco/order`, `trading/fco/list`, `trading/fco/orderbook`, `trading/fco/statusHistory` |
-| Market data | `data/securitiesByBoard`, `data/securitiesSummary`, `data/indexList`, `data/indexSummary`, `data/ohlc`, `data/masterdata` |
+| Market data | `data/securitiesByBoard`, `data/securitiesSummary`, `data/indexList`, `data/indexSummary`, `data/ohlc`, `data/masterdata`, `data/corporateActions` |
 
 Authentication uses a bearer JWT (`securitySchemes.bearerAuth`). Signed trading
 requests additionally require an `X-Signature` header.
 
 ### WebSocket API (`asyncapi.yaml`)
 
-AsyncAPI 3.0 definition, version `3.2.0`, covering:
+AsyncAPI 3.0 definition, version `3.3.2`, covering:
 
 - **Market/trading stream** (`wss://stream.ssi.com.vn`) — subscribe/unsubscribe/list-subscription,
   ping/pong heartbeat, `TRADING` channel events (orders, FCO, portfolio) and `DATA` channel
   events (trade, quote, room, put, oddlot, market, market flag).
-- **Trading WebSocket API** (`wss://api.ssi.com.vn/ws/v3/trading`, experimental) —
+- **Trading WebSocket API** (`wss://api.ssi.com.vn/ws/v3/trading`) —
   request/response methods for `order.place` / `order.amend` / `order.cancel`,
-  `fco.place` / `fco.cancel`, and unsigned query methods (`query.position`,
+  `order.batchNew` / `order.batchCancel`,
+  `fco.place` / `fco.cancel` / `fco.orderbook` / `fco.list` / `fco.statusHistory`,
+  and unsigned query methods (`query.position`,
   `query.maxBuySell`, `query.accountBalance`, `query.ppmmrAccount`, `query.orderBook`).
+  Requires dedicated `tradingws:*:*` scopes (separate from REST Trading API scopes).
 
 ### Reference docs (`docs/`)
 
